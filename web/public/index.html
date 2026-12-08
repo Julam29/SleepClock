@@ -1,0 +1,515 @@
+<!doctype html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Alarm Clock</title>
+
+    <style>
+        * { box-sizing: border-box; }
+        html,body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: #101113; }
+        #alarmapp {
+            font-family: -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;
+            container-type: inline-size;
+            color: #f5f5f7;
+            width: 100%;
+            height: 100%;
+            position: relative;
+        }
+        .device { width: 100%; height: 100%; background: #101113; padding: 2.5vw; display: grid; gap: 2vw; overflow: hidden; }
+        .home { grid-template-columns: 70% 1fr; grid-template-rows: 54% 1fr; }
+        .manage { grid-template-columns: 34% 1fr; grid-template-rows: 100%; }
+        .panel { background: #1b1c20; border-radius: 2vw; min-height: 0; min-width: 0; padding: 1.8vw; overflow: hidden; }
+        .clockpanel { display: flex; flex-direction: column; justify-content: center; gap: 1vw; }
+        .digits { display: flex; align-items: center; justify-content: center; gap: .85vw; width: 100%; min-height: 0; }
+        .digit { width: 20%; height: auto; max-height: 100%; aspect-ratio: .58; }
+        .colon { font-size: 7vw; line-height: 1; color: #f4f4f6; margin: 0 .3vw; align-self: center; }
+        .date { text-align: center; font-size: 2vw; color: #92939b; letter-spacing: .01em; }
+        .hw-strip { display: flex; justify-content: center; gap: 1.6vw; font-size: 1.45vw; color: #9a9ba4; flex-wrap: wrap; }
+        .hw-pill { background: #26272c; padding: .35vw .9vw; border-radius: 999px; }
+        .hw-pill.active { color: #70e1a4; }
+        .hw-pill.warn { color: #ff6961; }
+        .streak { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .4vw; }
+        .eyebrow { font-size: 1.6vw; text-transform: uppercase; letter-spacing: .14em; color: #96979e; font-weight: 600; }
+        .count { font-size: 6.8vw; line-height: 1; font-weight: 600; letter-spacing: -.06em; }
+        .fire { font-size: 4.6vw; }
+        .subtle { color: #888992; font-size: 1.65vw; }
+        button { font-family: inherit; border: 0; cursor: pointer; color: inherit; font-size: 2.2vw; font-weight: 600; transition: background .12s,transform .1s; }
+        button:active { transform: scale(.96); }
+        button:focus-visible,.alarm:focus-visible { outline: 2px solid #80aaff; outline-offset: -2px; }
+        .actions { display: flex; flex-direction: column; gap: 1vw; justify-content: center; }
+        .action { border-radius: 1.4vw; background: #292a2f; flex: 1; padding: .8vw; font-size: 1.9vw; }
+        .primary { background: #0a84ff; color: white; }
+        .alarmpanel { display: flex; flex-direction: column; gap: .8vw; }
+        .sectionhead { display: flex; justify-content: space-between; align-items: center; font-size: 2.1vw; font-weight: 600; flex-shrink: 0; }
+        .alarms { overflow-y: auto; min-height: 0; flex: 1; scrollbar-width: thin; scrollbar-color: #505159 transparent; }
+        .alarm { display: flex; align-items: center; gap: 1.5vw; padding: 1.1vw .3vw; border-bottom: 1px solid #32333a; min-height: 5.8vw; cursor: pointer; }
+        .alarm:last-child { border: 0; }
+        .alarm.selected { background: #173451; border-radius: .8vw; }
+        .alarmnumber { color: #81828b; font-size: 1.7vw; width: 3.8vw; }
+        .alarmtime { font-size: 3.3vw; letter-spacing: -.05em; font-weight: 500; font-variant-numeric: tabular-nums; color: #70e1a4; white-space: nowrap; }
+        .alarmtime.off { color: #777981; }
+        .alarmdays { color: #9a9ba4; font-size: 1.55vw; flex: 1; }
+        .switch { width: 5.7vw; height: 3.25vw; border-radius: 4vw; background: #484950; padding: .35vw; flex-shrink: 0; }
+        .switch.on { background: #30d158; }
+        .knob { display: block; width: 2.55vw; height: 2.55vw; background: white; border-radius: 50%; transition: transform .15s; }
+        .on .knob { transform: translateX(2.4vw); }
+        .keyside { display: flex; flex-direction: column; gap: 1.1vw; min-height: 0; }
+        .back { background: transparent; text-align: left; color: #58a6ff; padding: .3vw; font-size: 2.2vw; }
+        .keypad { display: grid; grid-template-columns: repeat(3,1fr); grid-template-rows: repeat(4,1fr); gap: 1vw; flex: 1; min-height: 0; }
+        .key { background: #28292e; border-radius: 1.5vw; font-weight: 400; font-size: 4.5vw; }
+        .key.confirm { background: #0a84ff; font-size: 3vw; font-weight: 600; }
+        .key.erase { font-size: 3vw; }
+        .rightside { display: grid; grid-template-rows: 50% 1fr; gap: 1.6vw; min-height: 0; }
+        .entrypanel { display: flex; flex-direction: column; justify-content: space-between; gap: .4vw; }
+        .entrypanel .digits { max-width: 82%; align-self: center; flex: 1; }
+        .entrypanel .digit { width: 17%; aspect-ratio: .65; }
+        .entrypanel .colon { font-size: 4.8vw; }
+        .date-picker { display: flex; justify-content: center; align-items: center; gap: 1.4vw; flex-wrap: wrap; }
+        .date-group { display: flex; align-items: center; gap: .4vw; background: #26272c; padding: .35vw .6vw; border-radius: .9vw; }
+        .date-btn { background: #34353c; border-radius: .6vw; padding: .25vw .8vw; font-size: 1.6vw; line-height: 1.2; }
+        .date-val { font-size: 1.55vw; font-weight: 600; min-width: 3.2vw; text-align: center; color: #f5f5f7; }
+        .toolbar { display: flex; gap: .8vw; }
+        .toolbar button { background: #303137; border-radius: 1vw; padding: .9vw 1.4vw; font-size: 1.7vw; }
+        .toolbar button.repeat-btn { background: #263850; color: #70b8ff; }
+        .toolbar .delete { color: #ff6961; }
+        .toolbar button:disabled { opacity: .3; cursor: default; }
+        .message { font-size: 1.55vw; color: #ff9f0a; text-align: center; min-height: 1.7vw; }
+
+        .ring-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(16, 17, 19, 0.92);
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 2.5vw;
+            z-index: 1000;
+        }
+        .ring-overlay.show { display: flex; }
+        .ring-title { font-size: 5vw; font-weight: 800; color: #ff453a; }
+        .ring-actions { display: flex; gap: 2vw; }
+        .ring-btn { padding: 2vw 4vw; border-radius: 1.5vw; font-size: 2.8vw; background: #292a2f; }
+        .ring-btn.dismiss { background: #dc2626; color: white; }
+
+        #screen .joystick-focus, .ring-overlay .joystick-focus {
+            outline: 3px solid #ffd60a;
+            outline-offset: -3px;
+        }
+        #screen .alarm.joystick-focus { border-radius: 6px; }
+    </style>
+</head>
+<body>
+    <main id="alarmapp">
+        <div id="screen" class="device home">
+            <p style="color:white;font:24px sans-serif">Alarm UI loading…</p>
+        </div>
+
+        <div id="ring-overlay" class="ring-overlay">
+            <div class="ring-title">ALARM RINGING</div>
+            <div class="ring-actions">
+                <button class="ring-btn dismiss" data-action="dismiss">Dismiss</button>
+                <button class="ring-btn" data-action="snooze">Snooze 5m</button>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        (function () {
+            'use strict';
+            const root = document.querySelector('#alarmapp');
+            const screen = root.querySelector('#screen');
+            const ringOverlay = root.querySelector('#ring-overlay');
+            const segments = ['15,2 46,2 51,7 45,12 16,12 10,7', '48,14 54,8 59,14 59,43 54,49 48,43', '48,57 54,51 59,57 59,86 54,92 48,86', '16,88 46,88 51,94 45,99 15,99 10,94', '1,57 7,51 13,57 13,86 7,92 1,86', '1,14 7,8 13,14 13,43 7,49 1,43', '15,45 46,45 52,50 46,55 15,55 9,50'];
+            const patterns = ['abcdef', 'bc', 'abdeg', 'abcdg', 'bcfg', 'acdfg', 'acdefg', 'abc', 'abcdefg', 'abcdfg'];
+            const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+            const REPEAT_OPTS = [
+                { id: 'DAILY', label: 'Every day' },
+                { id: 'WEEKDAYS', label: 'Weekdays' },
+                { id: 'WEEKENDS', label: 'Weekends' },
+                { id: 'ONCE', label: 'Once' }
+            ];
+
+            let alarms = [];
+            let lastAlarmsSig = '';
+            let page = 'home', entry = '', selected = null, offset = 0, msg = '';
+            let selYear = 2026, selMonth = 1, selDay = 1, dateEdited = false;
+            let selRepeat = 'DAILY';
+            let hwState = { state: 0, streak: 0, phone: false, humidifier: false, nextEvent: 'Syncing...', alarms: [] };
+            let activeWs = null;
+            let focusSelector = null;
+            let previousPage = null;
+
+            function maxDaysInMonth(year, month) {
+                return new Date(year, month, 0).getDate();
+            }
+
+            function resetDateToToday() {
+                const d = new Date(Date.now() + offset);
+                selYear = d.getFullYear();
+                selMonth = d.getMonth() + 1;
+                selDay = d.getDate();
+                dateEdited = false;
+                selRepeat = 'DAILY';
+            }
+
+            function clampDay() {
+                const maxD = maxDaysInMonth(selYear, selMonth);
+                if (selDay > maxD) selDay = maxD;
+                if (selDay < 1) selDay = 1;
+            }
+
+            function pad2(n) { return String(n).padStart(2, '0'); }
+
+            function formatAlarmLabel(a) {
+                if (a.src === 'CAL') return `${a.label} (Google)`;
+                const now = new Date(Date.now() + offset);
+                let dayTag = '';
+                if (a.date) {
+                    const p = a.date.split('-');
+                    if (p.length === 3) {
+                        const y = Number(p[0]), m = Number(p[1]), d = Number(p[2]);
+                        const isToday = (y === now.getFullYear() && m === (now.getMonth() + 1) && d === now.getDate());
+                        const tom = new Date(now);
+                        tom.setDate(tom.getDate() + 1);
+                        const isTomorrow = (y === tom.getFullYear() && m === (tom.getMonth() + 1) && d === tom.getDate());
+                        dayTag = isToday ? 'Today' : isTomorrow ? 'Tomorrow' : `${MONTHS[m - 1]} ${d}`;
+                    }
+                }
+                if (a.repeat === 'DAILY') return `${dayTag ? dayTag + ' · ' : ''}Every day · Physical`;
+                if (a.repeat === 'WEEKDAYS') return `${dayTag ? dayTag + ' · ' : ''}Weekdays · Physical`;
+                if (a.repeat === 'WEEKENDS') return `${dayTag ? dayTag + ' · ' : ''}Weekends · Physical`;
+                return `${dayTag ? dayTag + ' · ' : ''}Physical (Once)`;
+            }
+
+            function sendToC(actionStr) {
+                if (activeWs && activeWs.readyState === WebSocket.OPEN) {
+                    activeWs.send(JSON.stringify({ action: actionStr }));
+                }
+            }
+
+            function digits(str, color = '#f4f4f6') {
+                return str.split('').map(n => n === ':' ? '<span class="colon">:</span>' : `<svg class="digit" viewBox="0 0 60 101" aria-hidden="true">${segments.map((p, i) => `<polygon points="${p}" fill="${(patterns[Number(n)] || '').includes('abcdefg'[i]) && n !== '–' ? color : '#303137'}"/>`).join('')}</svg>`).join('');
+            }
+            function clock() {
+                let d = new Date(Date.now() + offset);
+                return `${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+            }
+            function list() {
+                return alarms.length ? alarms.map((a, i) => `<div class="alarm ${selected === a.id ? 'selected' : ''}" data-alarm="${a.id}" tabindex="0" role="button"><span class="alarmnumber">A${i + 1}</span><span class="alarmtime ${a.on ? '' : 'off'}">${a.time}</span><span class="alarmdays">${a.days}</span><button class="switch ${a.on ? 'on' : ''}" data-toggle="${a.id}" aria-label="Toggle alarm ${a.time}" aria-pressed="${a.on}"><span class="knob"></span></button></div>`).join('') : '<div class="subtle" style="padding:2cqw">No alarms. Add one using the keypad.</div>';
+            }
+            function entryTime() { let t = entry.padEnd(4, '–'); return t.slice(0, 2) + ':' + t.slice(2); }
+
+            function updateStatusDOM() {
+                const countEl = root.querySelector('#streak-count');
+                if (countEl) countEl.textContent = hwState.streak;
+
+                const phonePill = root.querySelector('#pill-phone');
+                if (phonePill) {
+                    phonePill.textContent = hwState.phone ? 'Phone: In Box' : 'Phone: Missing';
+                    phonePill.className = 'hw-pill ' + (hwState.phone ? 'active' : (hwState.state === 2 ? 'warn' : ''));
+                }
+
+                const humPill = root.querySelector('#pill-hum');
+                if (humPill) {
+                    humPill.textContent = 'Humidifier: ' + (hwState.humidifier ? 'ON' : 'OFF');
+                    humPill.className = 'hw-pill ' + (hwState.humidifier ? 'active' : '');
+                }
+
+                const evPill = root.querySelector('#pill-ev');
+                if (evPill) evPill.textContent = 'Next: ' + hwState.nextEvent;
+
+                const incoming = (hwState.alarms || []).map(a => ({
+                    id: a.id,
+                    date: a.date || '',
+                    time: a.time,
+                    on: a.en !== false,
+                    src: a.src,
+                    label: a.label,
+                    repeat: a.repeat || 'ONCE',
+                    days: formatAlarmLabel(a)
+                }));
+                const sig = JSON.stringify(incoming);
+                if (sig !== lastAlarmsSig) {
+                    lastAlarmsSig = sig;
+                    alarms = incoming;
+                    if (selected !== null && !alarms.some(a => a.id === selected)) {
+                        selected = null;
+                    }
+                    render();
+                    return;
+                }
+
+                const wasShowing = ringOverlay.classList.contains('show');
+                const shouldShow = hwState.state === 3;
+                if (shouldShow && !wasShowing) {
+                    ringOverlay.classList.add('show');
+                    highlight(ringOverlay.querySelector('[data-action="dismiss"]'), false);
+                } else if (!shouldShow && wasShowing) {
+                    ringOverlay.classList.remove('show');
+                    restoreJoystickFocus();
+                }
+            }
+
+            function render() {
+                let prev = (screen.querySelector('.alarms') || {}).scrollTop || 0;
+                screen.className = 'device ' + (page === 'home' ? 'home' : 'manage');
+                if (page === 'home') {
+                    screen.innerHTML = `<div class="panel clockpanel"><div id="liveclock" class="digits" aria-label="${clock()}">${digits(clock())}</div><div class="date" id="date">${new Date(Date.now() + offset).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}</div><div class="hw-strip"><span id="pill-phone" class="hw-pill">Phone: --</span><span id="pill-hum" class="hw-pill">Humidifier: --</span><span id="pill-ev" class="hw-pill">Next: --</span></div></div><div class="panel streak"><span class="eyebrow">Streak</span><span id="streak-count" class="count">${hwState.streak}</span><span class="fire">🔥</span><span class="subtle">days</span></div><div class="panel alarmpanel"><div class="sectionhead">Alarms <span class="subtle">${alarms.length}/250</span></div><div class="alarms">${list()}</div></div><div class="actions"><button class="action" data-action="humidifier">Toggle Humidifier</button><button class="action" data-action="sync">Sync Calendar</button><button class="action" data-action="time">Set Time</button><button class="action primary" data-action="manage">Manage Alarms</button></div>`;
+                } else {
+                    const selObj = alarms.find(a => a.id === selected);
+                    const canModify = selObj && selObj.src !== 'CAL';
+                    const repLabel = (REPEAT_OPTS.find(r => r.id === selRepeat) || REPEAT_OPTS[0]).label;
+                    screen.innerHTML = `<div class="keyside"><button class="back" data-action="home">‹ Home</button><div class="keypad">${['1', '2', '3', '4', '5', '6', '7', '8', '9', '✓', '0', '⌫'].map(k => `<button class="key ${k === '✓' ? 'confirm' : k === '⌫' ? 'erase' : ''}" data-key="${k}">${k}</button>`).join('')}</div></div><div class="rightside"><div class="panel entrypanel"><div class="sectionhead">${page === 'time' ? 'Set clock date & time' : selected !== null ? 'Edit alarm' : 'New alarm'}<span class="subtle">24H</span></div><div class="digits" aria-label="${entryTime()}">${digits(entryTime())}</div><div class="date-picker"><div class="date-group"><button class="date-btn" data-action="month-dec">‹</button><span class="date-val">${MONTHS[selMonth - 1]}</span><button class="date-btn" data-action="month-inc">›</button></div><div class="date-group"><button class="date-btn" data-action="day-dec">‹</button><span class="date-val">${pad2(selDay)}</span><button class="date-btn" data-action="day-inc">›</button></div><div class="date-group"><button class="date-btn" data-action="year-dec">‹</button><span class="date-val">${selYear}</span><button class="date-btn" data-action="year-inc">›</button></div></div><div class="message">${msg || 'Enter HH:MM'}</div></div><div class="panel alarmpanel"><div class="sectionhead">Manage alarms <span class="subtle">${alarms.length}/250</span></div><div class="alarms">${list()}</div><div class="toolbar"><button class="delete" data-action="delete" ${!canModify ? 'disabled' : ''}>Delete</button><button class="repeat-btn" data-action="days" ${selObj && selObj.src === 'CAL' ? 'disabled' : ''}>Repeat: ${repLabel}</button></div></div></div>`;
+                }
+                screen.querySelector('.alarms').scrollTop = prev;
+                updateStatusDOM();
+                if (!ringOverlay.classList.contains('show')) restoreJoystickFocus();
+            }
+
+            function confirmEntry() {
+                if (entry.length !== 4 || Number(entry.slice(0, 2)) > 23 || Number(entry.slice(2)) > 59) {
+                    msg = 'Enter a valid 24-hour time';
+                    render();
+                    return;
+                }
+                const hh = Number(entry.slice(0, 2));
+                const mm = Number(entry.slice(2));
+                const time = pad2(hh) + ':' + pad2(mm);
+
+                if (page === 'time') {
+                    const d = new Date(selYear, selMonth - 1, selDay, hh, mm, 0, 0);
+                    offset = d - Date.now();
+                    sendToC(`SET_DATETIME:${selYear}:${pad2(selMonth)}:${pad2(selDay)}:${time}`);
+                    page = 'home';
+                    selected = null;
+                } else {
+                    const ymdPayload = `${selYear}:${pad2(selMonth)}:${pad2(selDay)}:${time}:${selRepeat}`;
+                    if (selected !== null) {
+                        let a = alarms.find(a => a.id === selected);
+                        if (a && a.src === 'CAL') {
+                            msg = 'Google alarms edit in Google Calendar';
+                            entry = '';
+                            render();
+                            return;
+                        }
+                        sendToC(`DELETE_ALARM:${selected}`);
+                        sendToC(`ADD_ALARM:${ymdPayload}`);
+                        msg = 'Alarm updated';
+                        selected = null;
+                    } else if (alarms.length >= 250) {
+                        msg = '250 alarm limit reached';
+                        render();
+                        return;
+                    } else {
+                        sendToC(`ADD_ALARM:${ymdPayload}`);
+                        msg = `Alarm saved (${(REPEAT_OPTS.find(r => r.id === selRepeat) || {}).label})`;
+                    }
+                    resetDateToToday();
+                }
+                entry = '';
+                render();
+            }
+
+            function key(k) {
+                msg = '';
+                if (k === '✓') { confirmEntry(); return; }
+                if (k === '⌫') entry = entry.slice(0, -1);
+                else if (entry.length < 4) entry += k;
+                render();
+            }
+
+            root.addEventListener('click', e => {
+                let t = e.target.closest('[data-toggle]');
+                if (t) {
+                    let a = alarms.find(a => a.id === Number(t.dataset.toggle));
+                    if (a && a.src === 'CAL') {
+                        msg = 'Google alarms managed in Google Calendar';
+                        render();
+                        return;
+                    }
+                    if (a) {
+                        sendToC(`DELETE_ALARM:${a.id}`);
+                        msg = 'Physical alarm removed';
+                    }
+                    render();
+                    return;
+                }
+                t = e.target.closest('[data-key]');
+                if (t) { key(t.dataset.key); return; }
+                t = e.target.closest('[data-action]');
+                if (t) {
+                    let a = t.dataset.action;
+                    msg = '';
+                    if (a === 'dismiss') { sendToC('DISMISS'); return; }
+                    if (a === 'snooze') { sendToC('SNOOZE:5'); return; }
+                    if (a === 'humidifier') { sendToC(hwState.humidifier ? 'HUMIDIFIER:0' : 'HUMIDIFIER:1'); return; }
+                    if (a === 'sync') { sendToC('SYNC_CAL'); const ev = root.querySelector('#pill-ev'); if (ev) ev.textContent = 'Next: Syncing...'; return; }
+
+                    if (a === 'month-dec') { selMonth = selMonth === 1 ? 12 : selMonth - 1; dateEdited = true; clampDay(); render(); return; }
+                    if (a === 'month-inc') { selMonth = selMonth === 12 ? 1 : selMonth + 1; dateEdited = true; clampDay(); render(); return; }
+                    if (a === 'day-dec') { const m = maxDaysInMonth(selYear, selMonth); selDay = selDay === 1 ? m : selDay - 1; dateEdited = true; render(); return; }
+                    if (a === 'day-inc') { const m = maxDaysInMonth(selYear, selMonth); selDay = selDay >= m ? 1 : selDay + 1; dateEdited = true; render(); return; }
+                    if (a === 'year-dec') { if (selYear > 2024) selYear--; dateEdited = true; clampDay(); render(); return; }
+                    if (a === 'year-inc') { if (selYear < 2099) selYear++; dateEdited = true; clampDay(); render(); return; }
+
+                    if (a === 'home' || a === 'manage' || a === 'time') {
+                        page = a;
+                        entry = '';
+                        selected = null;
+                        resetDateToToday();
+                    }
+                    if (a === 'delete') {
+                        let x = alarms.find(al => al.id === selected);
+                        if (x && x.src !== 'CAL') {
+                            sendToC(`DELETE_ALARM:${selected}`);
+                            msg = 'Alarm deleted';
+                        } else {
+                            msg = 'Cannot delete Google alarm here';
+                        }
+                        selected = null;
+                        entry = '';
+                        resetDateToToday();
+                    }
+                    if (a === 'days') {
+                        const curIdx = REPEAT_OPTS.findIndex(r => r.id === selRepeat);
+                        selRepeat = REPEAT_OPTS[(curIdx + 1) % REPEAT_OPTS.length].id;
+                        render();
+                        return;
+                    }
+                    render();
+                    return;
+                }
+                t = e.target.closest('[data-alarm]');
+                if (t) {
+                    selected = Number(t.dataset.alarm);
+                    let found = alarms.find(a => a.id === selected);
+                    entry = found ? found.time.replace(':', '') : '';
+                    if (found) {
+                        selRepeat = found.repeat || 'ONCE';
+                        if (found.date) {
+                            const p = found.date.split('-');
+                            if (p.length === 3) {
+                                selYear = Number(p[0]);
+                                selMonth = Number(p[1]);
+                                selDay = Number(p[2]);
+                                dateEdited = true;
+                            }
+                        }
+                    } else {
+                        resetDateToToday();
+                    }
+                    page = 'manage';
+                    msg = '';
+                    render();
+                }
+            });
+
+            const controlSelector = '[data-action], [data-key], [data-alarm], [data-toggle]';
+            function activeContainer() {
+                return ringOverlay.classList.contains('show') ? ringOverlay : screen;
+            }
+            function controls() {
+                return Array.from(activeContainer().querySelectorAll(controlSelector)).filter(el => !el.disabled && el.getClientRects().length > 0);
+            }
+            function selectorFor(el) {
+                for (const attr of ['data-action', 'data-key', 'data-alarm', 'data-toggle']) {
+                    if (el.hasAttribute(attr)) return `[${attr}="${el.getAttribute(attr)}"]`;
+                }
+                return null;
+            }
+            function highlight(el, scroll) {
+                if (!el) return;
+                root.querySelectorAll('.joystick-focus').forEach(old => old.classList.remove('joystick-focus'));
+                el.classList.add('joystick-focus');
+                if (!ringOverlay.classList.contains('show')) focusSelector = selectorFor(el);
+                if (scroll) {
+                    const listEl = el.closest('.alarms');
+                    if (listEl) {
+                        const a = el.getBoundingClientRect(), b = listEl.getBoundingClientRect();
+                        if (a.top < b.top) listEl.scrollTop += a.top - b.top;
+                        if (a.bottom > b.bottom) listEl.scrollTop += a.bottom - b.bottom;
+                    }
+                }
+            }
+            function restoreJoystickFocus() {
+                if (previousPage !== page) {
+                    focusSelector = page === 'home' ? '[data-action="manage"]' : '[data-key="1"]';
+                    previousPage = page;
+                }
+                let el = focusSelector ? screen.querySelector(focusSelector) : null;
+                if (!el || el.disabled) el = controls()[0];
+                highlight(el, true);
+            }
+            function joystickAction(action) {
+                const current = activeContainer().querySelector('.joystick-focus') || controls()[0];
+                if (!current) return;
+                if (action === 'SELECT') { current.click(); return; }
+                const directions = { UP: [0, -1], DOWN: [0, 1], LEFT: [-1, 0], RIGHT: [1, 0] };
+                const dir = directions[action];
+                if (!dir) return;
+                const r = current.getBoundingClientRect();
+                const x = r.left + r.width / 2, y = r.top + r.height / 2;
+                let best = null, bestScore = Infinity;
+                controls().forEach(el => {
+                    if (el === current) return;
+                    const b = el.getBoundingClientRect();
+                    const dx = b.left + b.width / 2 - x, dy = b.top + b.height / 2 - y;
+                    const forward = dx * dir[0] + dy * dir[1];
+                    const sideways = Math.abs(dx * dir[1] - dy * dir[0]);
+                    if (forward <= 4) return;
+                    const score = forward + 3 * sideways + sideways * sideways / forward;
+                    if (score < bestScore) { bestScore = score; best = el; }
+                });
+                if (best) highlight(best, true);
+            }
+
+            document.addEventListener('keydown', event => {
+                const actions = { ArrowUp: 'UP', ArrowDown: 'DOWN', ArrowLeft: 'LEFT', ArrowRight: 'RIGHT', Enter: 'SELECT' };
+                if (!actions[event.key]) return;
+                event.preventDefault();
+                event.stopImmediatePropagation();
+                joystickAction(actions[event.key]);
+            }, true);
+
+            function connectJoystick() {
+                const host = window.location.hostname || 'localhost';
+                const protocol = window.location.protocol === 'https:' ? 'wss://' : 'ws://';
+                const ws = new WebSocket(protocol + host + ':8080');
+                activeWs = ws;
+                ws.onopen = () => {
+                    console.log('Joystick bridge connected');
+                };
+                ws.onmessage = event => {
+                    try {
+                        const data = JSON.parse(event.data);
+                        if (typeof data.action === 'string' && data.action.startsWith('STATE:')) {
+                            hwState = JSON.parse(data.action.slice(6));
+                            updateStatusDOM();
+                            return;
+                        }
+                        joystickAction(data.action);
+                    } catch (err) {
+                        console.error('Bridge message error:', err);
+                    }
+                };
+                ws.onclose = () => { setTimeout(connectJoystick, 2000); };
+                ws.onerror = () => { ws.close(); };
+            }
+
+            resetDateToToday();
+            render();
+            connectJoystick();
+            setInterval(() => {
+                let c = root.querySelector('#liveclock');
+                if (c) {
+                    c.innerHTML = digits(clock());
+                    c.setAttribute('aria-label', clock());
+                    root.querySelector('#date').textContent = new Date(Date.now() + offset).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+                }
+            }, 1000);
+        })();
+    </script>
+</body>
+</html>
