@@ -4,9 +4,16 @@
 
 Developed as a third-year **ENSC 351 (Embedded Systems)** project at Simon Fraser University.
 
----
+## SleepClock Enclosure
+![SleepClock](media/SleepClock_Enclosure.png)
+* LCD Screen display on the left side
+* Humidifer compartment on the right
+* Joystick shown in the middle, which is able to interact with the UI
+* Phone keeping station on the top of the enclosure
 
-<!-- ## 📖 Table of Contents
+<!-- ---
+
+## 📖 Table of Contents
 - [Project Overview](#-project-overview)
 - [How It Works](#-how-it-works)
   - [Bedtime Habit Reinforcement](#1-bedtime-habit-reinforcement-reward-vs-punishment)
@@ -21,9 +28,9 @@ Developed as a third-year **ENSC 351 (Embedded Systems)** project at Simon Frase
   - [3. Building and Running](#3-building-and-running)
 - [3D Printed Enclosure](#-3d-printed-enclosure)
 - [Societal Impact & Reflection](#-societal-impact--reflection)
-- [Team Members & Contributions](#-team-members--contributions) -->
+- [Team Members & Contributions](#-team-members--contributions)
 
----
+--- -->
 
 ## Project Overview
 
