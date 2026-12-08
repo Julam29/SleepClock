@@ -1,12 +1,12 @@
-# ⏰ SleepClock — Smart Bedtime & Alarm System
+# SleepClock — Smart Bedtime Clock
 
 > An embedded smart alarm clock built on the **BeagleY-AI** that reinforces focus and positive bedtime routines by isolating digital distractions, rewarding consistent sleep habits, and integrating seamlessly with Google Calendar.
 
-Developed as a third-year **ENSC 351 (Embedded Systems)** capstone project at Simon Fraser University.
+Developed as a third-year **ENSC 351 (Embedded Systems)** project at Simon Fraser University.
 
 ---
 
-## 📖 Table of Contents
+<!-- ## 📖 Table of Contents
 - [Project Overview](#-project-overview)
 - [How It Works](#-how-it-works)
   - [Bedtime Habit Reinforcement](#1-bedtime-habit-reinforcement-reward-vs-punishment)
@@ -21,11 +21,11 @@ Developed as a third-year **ENSC 351 (Embedded Systems)** capstone project at Si
   - [3. Building and Running](#3-building-and-running)
 - [3D Printed Enclosure](#-3d-printed-enclosure)
 - [Societal Impact & Reflection](#-societal-impact--reflection)
-- [Team Members & Contributions](#-team-members--contributions)
+- [Team Members & Contributions](#-team-members--contributions) -->
 
 ---
 
-## 🌟 Project Overview
+## Project Overview
 
 Smartphones have become the default bedside alarm clock for millions of people. Having a phone within arm’s reach at night fuels late-night dopamine loops—social media doom-scrolling, notifications, and blue light exposure that degrades sleep quality and delays sleep onset.
 
@@ -41,11 +41,11 @@ Smartphones have become the default bedside alarm clock for millions of people. 
 
 ### 1. Bedtime Habit Reinforcement (Reward vs. Punishment)
 At the user's scheduled bedtime (default: `23:00`):
-* 🟢 **Reward (Phone Docked):**  
+* **Reward (Phone Docked):**  
   If the phone is detected inside the charging/detection compartment:
   * Sleep streak increments by **+1** (persisted to disk).
   * The 5V scented ultrasonic humidifier turns **ON** automatically to create a restful sleep environment.
-* 🔴 **Punishment (Phone Missing):**  
+* **Punishment (Phone Missing):**  
   If the phone is not docked at bedtime:
   * The streak immediately **resets to 0**.
   * The humidifier remains **OFF**.
@@ -65,6 +65,6 @@ When an alarm triggers:
 
 ---
 
-## 🏗️ System Architecture
+## System Architecture
 
 SleepClock integrates four distinct programming languages into a unified, non-blocking embedded pipeline:
